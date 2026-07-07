@@ -1,33 +1,69 @@
 # GenGrant
 
-**Transparent matching pledges on GenLayer.**
+Transparent matching pledges on GenLayer.
 
-Patrons verify a public campaign URL with AI, then lock GEN to match community contributions. Two-step flow prevents losing pledge funds when AI rejects a campaign.
+GenGrant lets patrons safely match community donations toward verified public campaigns.  
+The core model is a two-step flow:
 
-## Example flow
+1. `init_pledge` verifies the campaign URL with AI (**no GEN is locked**).
+2. `fund_pledge` locks GEN only after verification passes.
 
-1. **Patron** — `init_pledge`: AI verifies campaign URL (**no GEN sent**)
-2. **Patron** — `fund_pledge`: lock 50 GEN matching pool
-3. **Community** — `contribute` GEN to the pledge
-4. **Anyone** — `release_match` → community + match sent to beneficiary
+This prevents patrons from losing matching funds when a submitted URL is invalid or mismatched.
 
-## Risk controls
+## Live links
+
+- App: [https://gengrant.vercel.app](https://gengrant.vercel.app)
+- Repository: [https://github.com/hoasine/gengrant](https://github.com/hoasine/gengrant)
+
+## How it works
+
+1. **Patron creates a pledge** with campaign metadata and match ratio.
+2. **AI verifies the URL** is a valid public fundraising/campaign page.
+3. **Patron locks GEN** into the matching pool.
+4. **Community contributes** GEN to the same pledge.
+5. **Anyone calls `release_match`** to transfer community pool + matched GEN to the beneficiary.
+
+## Why this design
 
 | Risk | Mitigation |
 |------|------------|
-| Losing GEN on AI reject | Verify first (`init_pledge`), fund second (`fund_pledge`) |
-| Fake campaign | AI verifies public campaign URL at init |
-| Over-matching | Match capped by locked pledge pool |
+| Losing GEN on failed AI validation | Verify first (`init_pledge`), fund second (`fund_pledge`) |
+| Invalid or misleading campaign links | AI URL verification before activation |
+| Unlimited matching liability | Match amount is capped by locked pledge pool |
+| Opaque payout logic | Rule-based release with on-chain state transitions |
 
-## Contract API
+## Contract API (core)
 
 | Function | Description |
 |----------|-------------|
-| `init_pledge` | AI verify campaign (not payable) |
+| `init_pledge` | AI verifies campaign URL (not payable) |
 | `fund_pledge` | Lock GEN after verification (payable) |
-| `cancel_pledge` | Discard unfunded pledge |
+| `cancel_pledge` | Cancel an unfunded pledge |
 | `contribute` | Add GEN to community pool |
-| `release_match` | Send community + match to beneficiary |
-| `pause_pledge` / `resume_pledge` | Creator controls |
+| `release_match` | Send community pool + matched amount to beneficiary |
+| `pause_pledge` / `resume_pledge` | Creator-side lifecycle controls |
 
-Demo only — not a regulated charity.
+## Project structure
+
+```text
+contracts/   # GenLayer intelligent contract (Python)
+frontend/    # Next.js app (TypeScript)
+deploy/      # Deployment scripts
+tests/       # Contract tests
+```
+
+## Local development
+
+1. Set environment values in `frontend/.env` (see `frontend/.env.example`).
+2. Deploy contract and copy address to `NEXT_PUBLIC_CONTRACT_ADDRESS`.
+3. Run frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Disclaimer
+
+Demo/prototype only. Not a regulated charity platform.
